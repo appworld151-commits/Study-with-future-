@@ -1,16 +1,25 @@
 # 📚 Study with Future
 
-Telegram study assistant for school students, with an initial focus on Grade 12.
+A learning platform for students. The repository currently contains the original Telegram tutor scaffold and the first responsive web/PWA foundation.
 
-## Current first-stage features
-- Telegram bot built with aiogram 3.
-- Sorani Kurdish welcome menu and question flow.
-- Gemini-powered tutor responses.
-- Basic PDF textbook text extraction and keyword-based page retrieval.
+## Current implementation
+
+### Web foundation
+- FastAPI application served by Uvicorn.
+- Responsive Sorani Kurdish RTL dashboard.
+- Health endpoint: `/api/health`.
+- Textbook listing endpoint: `/api/books` (lists PDF files found under `TEXTBOOKS_DIR`).
+- PWA manifest and service worker for caching the app shell after its first successful online load.
+- Static assets are served locally by the application; no CDN is required.
+
+### Existing Telegram bot
+- aiogram 3 bot with Sorani welcome menu and question flow.
+- Gemini-powered tutor.
+- Basic PDF text extraction and keyword-based retrieval.
 - SQLite student registration and activity logging.
-- Railway worker entry point.
 
 ## Repository layout
+
 ```
 app/
   ai.py
@@ -18,33 +27,60 @@ app/
   database.py
   main.py
   textbooks.py
+  web.py
+web/
+  index.html
+  manifest.webmanifest
+  sw.js
+  assets/
+    app.js
+    styles.css
 textbooks/
   grade-12/
     physics/
     biology/
     chemistry/
     mathematics/
-  grade-11/
-  grade-10/
-assets/
 requirements.txt
 Procfile
 .env.example
 ```
 
+## Deploy the web app to Railway
+
+1. Create a Railway project and deploy this GitHub repository.
+2. The included Procfile starts the web service using Uvicorn.
+3. Add these Railway variables:
+   - `GEMINI_API_KEY` (needed later for AI features; keep it private)
+   - `GEMINI_MODEL` (optional; defaults to `gemini-2.5-flash`)
+   - `TEXTBOOKS_DIR` (optional; defaults to `textbooks`)
+4. Railway provides `PORT` automatically.
+5. After deployment, open the generated public domain. Check `/api/health` to confirm the service is responding.
+
+## Keep the Telegram bot running separately
+
+The Procfile now starts the web app. If you also want the Telegram bot online, create a second Railway service from the same repository and set its custom start command to:
+
+```bash
+python -m app.main
+```
+
+Set `TELEGRAM_BOT_TOKEN` and `GEMINI_API_KEY` as private variables on that bot service.
+
 ## Run locally
+
 1. Install Python 3.11 or newer.
-2. Create a virtual environment and run `pip install -r requirements.txt`.
-3. Copy `.env.example` to `.env` and fill in your Telegram bot token and Gemini API key.
-4. Add legally usable PDF textbooks under `textbooks/`.
-5. Run `python -m app.main`.
+2. Create a virtual environment and install dependencies: `pip install -r requirements.txt`.
+3. Copy `.env.example` to `.env` and fill in the secrets you need.
+4. Run the web app: `uvicorn app.web:app --reload`.
+5. Open `http://127.0.0.1:8000`.
+
+To run the Telegram bot locally instead, use `python -m app.main`.
+
+## Important current limitations
+
+This is the first web foundation, not the completed student platform. Login/registration, PostgreSQL-backed student accounts, role-based admin tools, AI chat API, exam engine, progress analytics, and managed cloud file storage are not implemented yet. The existing student/activity storage is SQLite; do not treat it as a production multi-user cloud database without adding persistent storage and migrating to PostgreSQL.
+
+The service worker caches the app shell after the first online visit. The live API and AI tutor still require an internet connection and a running server.
 
 Never commit real API keys, bot tokens, or student private data.
-
-## Railway
-- Connect this GitHub repository.
-- Add `TELEGRAM_BOT_TOKEN` and `GEMINI_API_KEY` as Railway variables.
-- Deploy using the included Procfile.
-
-## Roadmap
-Interactive exams, question banks, multilingual UI, voice tutor, document generation, custom branded exports, admin tools, and progress analytics are planned for later stages. They are not yet implemented in this initial scaffold.
