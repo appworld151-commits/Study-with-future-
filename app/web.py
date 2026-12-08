@@ -2,6 +2,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
+from urllib.parse import quote
 
 from aiogram import Bot
 from fastapi import FastAPI, HTTPException
@@ -19,7 +20,10 @@ logger = logging.getLogger("study-with-future")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = BASE_DIR / "web"
-BOOKS_DIR = (BASE_DIR / settings.textbooks_dir).resolve()
+BOOKS_DIR = Path(settings.textbooks_dir).expanduser()
+if not BOOKS_DIR.is_absolute():
+    BOOKS_DIR = BASE_DIR / BOOKS_DIR
+BOOKS_DIR = BOOKS_DIR.resolve()
 
 
 async def run_telegram_bot():
@@ -30,6 +34,10 @@ async def run_telegram_bot():
     try:
         logger.info("Starting Study with Future Telegram bot polling.")
         await dp.start_polling(bot)
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception("Telegram polling stopped unexpectedly")
     finally:
         await bot.session.close()
 
@@ -46,7 +54,7 @@ async def lifespan(app: FastAPI):
             await bot_task
 
 
-app = FastAPI(title="Study with Future", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Study with Future", version="0.3.1", lifespan=lifespan)
 app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
 
@@ -60,7 +68,7 @@ async def health():
     return {
         "status": "ok",
         "service": "study-with-future",
-        "version": "0.3.0",
+        "version": "0.3.1",
         "telegram_configured": bool(settings.telegram_bot_token),
         "gemini_configured": bool(settings.gemini_api_key),
     }
@@ -69,7 +77,7 @@ async def health():
 @app.get("/api/books")
 async def list_books():
     books = []
-    if BOOKS_DIR.exists():
+    if BOOKS_DIR.is_dir():
         for pdf in BOOKS_DIR.rglob("*.pdf"):
             try:
                 relative = pdf.relative_to(BOOKS_DIR).as_posix()
@@ -77,13 +85,13 @@ async def list_books():
                 books.append({
                     "title": pdf.stem,
                     "path": relative,
-                    "url": "/api/books/file/" + relative,
+                    "url": "/api/books/file/" + quote(relative, safe="/"),
                     "grade": parts[0] if len(parts) > 1 else "other",
                     "subject": parts[1] if len(parts) > 2 else "general",
                     "size_bytes": pdf.stat().st_size,
                 })
             except OSError:
-                continue
+                logger.warning("Skipping inaccessible PDF: %s", pdf)
     books.sort(key=lambda item: (item["grade"], item["subject"], item["title"].casefold()))
     return {"items": books, "count": len(books)}
 
@@ -95,9 +103,9 @@ async def get_book(book_path: str):
         candidate.relative_to(BOOKS_DIR)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid book path")
-    if candidate.suffix.lower() != ".pdf" or not candidate.is_file():
+    if candidate.suffix.casefold() != ".pdf" or not candidate.is_file():
         raise HTTPException(status_code=404, detail="Book not found")
-    return FileResponse(candidate, media_type="application/pdf", filename=candidate.name)
+    return FileResponse(candidate, media_type="application/pdf", headers={"Content-Disposition": "inline"})
 
 
 @app.post("/api/tutor")
@@ -122,6 +130,6 @@ async def service_worker():
 @app.get("/")
 async def home():
     index = WEB_DIR / "index.html"
-    if not index.exists():
+    if not index.is_file():
         raise HTTPException(status_code=404, detail="Web app is not installed")
     return FileResponse(index)
