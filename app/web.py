@@ -8,12 +8,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = BASE_DIR / "web"
 BOOKS_DIR = (BASE_DIR / settings.textbooks_dir).resolve()
 
-app = FastAPI(title="Study with Future API", version="0.1.0")
+app = FastAPI(title="Study with Future API", version="0.1.1")
 app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "study-with-future", "version": "0.1.0"}
+    return {"status": "ok", "service": "study-with-future", "version": "0.1.1"}
 
 @app.get("/api/books")
 async def list_books():
@@ -33,6 +33,14 @@ async def list_books():
             except OSError:
                 continue
     return {"items": books, "count": len(books)}
+
+@app.get("/manifest.webmanifest")
+async def manifest():
+    return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+@app.get("/sw.js")
+async def service_worker():
+    return FileResponse(WEB_DIR / "sw.js", media_type="application/javascript")
 
 @app.get("/")
 async def home():
