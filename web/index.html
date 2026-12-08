@@ -10,23 +10,20 @@
   <title>Study with Future</title>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="/"><span class="brand-mark">SF</span><span><b>Study with Future</b><small>پلاتفۆرمی خوێندنی زیرەک</small></span></a>
-      <nav>
-        <button class="nav-item active" data-view="home">⌂ <span>سەرەتا</span></button>
-        <button class="nav-item" data-view="books">▤ <span>کتێبەکان</span></button>
-        <button class="nav-item" data-view="tutor">✦ <span>مامۆستای AI</span></button>
-        <button class="nav-item" data-view="progress">▥ <span>پێشکەوتن</span></button>
-        <button class="nav-item" data-view="settings">⚙ <span>ڕێکخستنەکان</span></button>
-      </nav>
-      <div class="sidebar-note"><span class="status-dot"></span> پەیوەندی بە سێرڤەر</div>
-    </aside>
-    <main class="main">
-      <header class="topbar">
-        <div><span class="eyebrow">بەخێربێیت بۆ</span><h1>Study with Future</h1></div>
-        <button class="avatar" aria-label="هەژمار">S</button>
-      </header>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-mark">SF</span><span><b>Study with Future</b><small>پلاتفۆرمی خوێندنی زیرەک</small></span></a>
+    <nav>
+      <button class="nav-item active" data-view="home">⌂ <span>سەرەتا</span></button>
+      <button class="nav-item" data-view="books">▤ <span>کتێبەکان</span></button>
+      <button class="nav-item" data-view="tutor">✦ <span>مامۆستای AI</span></button>
+      <button class="nav-item" data-view="progress">▥ <span>پێشکەوتن</span></button>
+    </nav>
+    <div class="sidebar-note"><span class="status-dot"></span> پەیوەندی بە سێرڤەر</div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><span class="eyebrow">بەخێربێیت بۆ</span><h1>Study with Future</h1></div><span class="avatar">S</span></header>
+    <section class="view active" id="view-home">
       <section class="hero">
         <div class="hero-copy"><span class="pill">✦ فێربوونی زیرەک</span><h2>ڕێگایەکی نوێ بۆ<br><em>داهاتوویەکی گەش</em></h2><p>وانەکانت تێبگە، پرسیار بکە، ڕاهێنان بکە و پێشکەوتنت ببینە.</p><button class="primary" data-go="books">بینینی کتێبەکان <span>←</span></button></div>
         <div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="book-emoji">📚</div><div class="spark s1">✦</div><div class="spark s2">✧</div></div>
@@ -37,13 +34,28 @@
         <article class="feature-card" data-go="tutor"><div class="feature-icon purple">✦</div><h3>مامۆستای AI</h3><p>پرسیار بکە و ڕوونکردنەوە وەربگرە.</p><span class="card-arrow">←</span></article>
         <article class="feature-card" data-go="progress"><div class="feature-icon gold">▥</div><h3>پێشکەوتنم</h3><p>ڕێڕەوی خوێندنەکەت بەدواداچوون بکە.</p><span class="card-arrow">←</span></article>
       </section>
-      <section class="content-panel" id="content-panel">
+    </section>
+    <section class="view" id="view-books">
+      <section class="content-panel">
         <div class="panel-title"><div><span class="eyebrow">کتێبخانە</span><h2>کتێبە بەردەستەکان</h2></div><span class="count" id="book-count">0 کتێب</span></div>
         <div id="book-list" class="book-list"><div class="loading">کتێبەکان بار دەکرێن...</div></div>
+        <p class="hint">کتێبە PDF ـەکانت لە فۆڵدەری textbooks دابنێ، پاشان دووبارە Deploy بکە.</p>
       </section>
-      <footer><span>© Study with Future</span><span id="server-status">پشکنینی پەیوەندی...</span></footer>
-    </main>
-  </div>
-  <script src="/assets/app.js" defer></script>
-</body>
-</html>
+    </section>
+    <section class="view" id="view-tutor">
+      <section class="content-panel tutor-panel">
+        <div class="panel-title"><div><span class="eyebrow">یاریدەدەری خوێندن</span><h2>مامۆستای AI</h2></div><span class="ai-mark">✦ GEMINI</span></div>
+        <p class="hint">پرسیارێکی وانەیی بنووسە؛ مامۆستا بە کوردیی سۆرانی وەڵامت دەداتەوە.</p>
+        <div id="chat-messages" class="chat-messages"><div class="chat-bubble assistant">سڵاو! من مامۆستای AI ـم. دەتوانیت لە هەر وانەیەک پرسیارم لێ بکەیت.</div></div>
+        <form id="tutor-form" class="tutor-form"><textarea id="tutor-question" maxlength="2000" placeholder="پرسیارەکەت لێرە بنووسە..." required></textarea><button class="primary" id="tutor-submit" type="submit">ناردنی پرسیار ←</button></form>
+        <div id="tutor-status" class="hint" role="status"></div>
+      </section>
+    </section>
+    <section class="view" id="view-progress">
+      <section class="content-panel"><span class="eyebrow">پێشکەوتن</span><h2>پێشکەوتنی خوێندن</h2><p class="hint">ئەم بەشە پێویستی بە هەژماری قوتابی و تۆمارکردنی پێشکەوتنی تایبەتی هەیە. لەم وەشانەدا هەژمار و تۆمارکردنی کەسی هێشتا چالاک نەکراوە.</p></section>
+    </section>
+    <footer><span>© Study with Future</span><span id="server-status">پشکنینی پەیوەندی...</span></footer>
+  </main>
+</div>
+<script src="/assets/app.js" defer></script>
+</body></html>
