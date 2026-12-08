@@ -1,0 +1,35 @@
+name: Quality checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feature/web-tutor-library
+
+jobs:
+  python-and-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q app
+      - name: Import FastAPI application
+        env:
+          TELEGRAM_BOT_TOKEN: ""
+          GEMINI_API_KEY: ""
+        run: python -c "from app.web import app; print(app.title)"
+      - name: Check browser JavaScript syntax
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --check web/assets/app.js
+      - run: node --check web/sw.js
