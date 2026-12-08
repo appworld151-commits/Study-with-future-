@@ -84,3 +84,11 @@ This is the first web foundation, not the completed student platform. Login/regi
 The service worker caches the app shell after the first online visit. The live API and AI tutor still require an internet connection and a running server.
 
 Never commit real API keys, bot tokens, or student private data.
+
+
+## Version 0.3 notes
+
+- Library: PDFs are discovered under `TEXTBOOKS_DIR/<grade>/<subject>/*.pdf`. The repo ships no PDFs, so the library is empty until you add some (commit them, or upload from the site with `ADMIN_TOKEN` set). Railway's filesystem is ephemeral: uploaded books and the SQLite database are lost on redeploy unless a volume is mounted and `TEXTBOOKS_DIR`/`DATABASE_PATH` point into it.
+- Tutor: Gemini via `GEMINI_API_KEY`, Sorani/Arabic/English, textbook context, response cache, clear error messages.
+- Progress: lessons, quiz results and activity stored in SQLite (web progress is per browser; Telegram progress per Telegram user).
+- Tests: `pip install -r requirements-dev.txt && pytest`.
