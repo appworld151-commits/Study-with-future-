@@ -7,10 +7,12 @@ from aiogram import Bot
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.database import init_db
 from app.main import dp
+from app.ai import tutor_answer
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("study-with-future")
@@ -24,8 +26,6 @@ async def run_telegram_bot():
     if not settings.telegram_bot_token:
         logger.warning("TELEGRAM_BOT_TOKEN is not configured; web app will run without Telegram polling.")
         return
-
-    await init_db()
     bot = Bot(token=settings.telegram_bot_token)
     try:
         logger.info("Starting Study with Future Telegram bot polling.")
@@ -36,6 +36,7 @@ async def run_telegram_bot():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await init_db()
     bot_task = asyncio.create_task(run_telegram_bot(), name="telegram-bot")
     try:
         yield
@@ -45,8 +46,13 @@ async def lifespan(app: FastAPI):
             await bot_task
 
 
-app = FastAPI(title="Study with Future", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Study with Future", version="0.3.0", lifespan=lifespan)
 app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
+
+
+class TutorRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=2000)
+    language: str = Field(default="Sorani Kurdish", max_length=40)
 
 
 @app.get("/api/health")
@@ -54,8 +60,9 @@ async def health():
     return {
         "status": "ok",
         "service": "study-with-future",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "telegram_configured": bool(settings.telegram_bot_token),
+        "gemini_configured": bool(settings.gemini_api_key),
     }
 
 
@@ -70,13 +77,36 @@ async def list_books():
                 books.append({
                     "title": pdf.stem,
                     "path": relative,
+                    "url": "/api/books/file/" + relative,
                     "grade": parts[0] if len(parts) > 1 else "other",
                     "subject": parts[1] if len(parts) > 2 else "general",
                     "size_bytes": pdf.stat().st_size,
                 })
             except OSError:
                 continue
+    books.sort(key=lambda item: (item["grade"], item["subject"], item["title"].casefold()))
     return {"items": books, "count": len(books)}
+
+
+@app.get("/api/books/file/{book_path:path}")
+async def get_book(book_path: str):
+    candidate = (BOOKS_DIR / book_path).resolve()
+    try:
+        candidate.relative_to(BOOKS_DIR)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid book path")
+    if candidate.suffix.lower() != ".pdf" or not candidate.is_file():
+        raise HTTPException(status_code=404, detail="Book not found")
+    return FileResponse(candidate, media_type="application/pdf", filename=candidate.name)
+
+
+@app.post("/api/tutor")
+async def ask_tutor(payload: TutorRequest):
+    question = payload.question.strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="Question cannot be empty")
+    answer = await tutor_answer(question, payload.language)
+    return {"answer": answer}
 
 
 @app.get("/manifest.webmanifest")
