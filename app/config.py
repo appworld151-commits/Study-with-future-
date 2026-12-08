@@ -29,10 +29,6 @@ class Settings:
     bot_owner_id: int = _int("BOT_OWNER_ID", 0)
     database_path: str = str(_path(os.getenv("DATABASE_PATH", "data/study_with_future.db")))
     textbooks_dir: str = str(_path(os.getenv("TEXTBOOKS_DIR", "textbooks")))
-    # Optional. When empty, uploading/deleting books through the API is disabled.
-    admin_token: str = os.getenv("ADMIN_TOKEN", "")
-    max_upload_mb: int = _int("MAX_UPLOAD_MB", 60)
-    tutor_rate_per_minute: int = _int("TUTOR_RATE_PER_MINUTE", 10)
 
 
 settings = Settings()
