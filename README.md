@@ -1,94 +1,70 @@
-# 📚 Study with Future
+# Study with Future — Telegram Bot
 
-A learning platform for students. The repository currently contains the original Telegram tutor scaffold and the first responsive web/PWA foundation.
+Telegram-only AI learning assistant for **Grade 12 Scientific, Kurdistan Region**.
 
-## Current implementation
+## Included features
 
-### Web foundation
-- FastAPI application served by Uvicorn.
-- Responsive Sorani Kurdish RTL dashboard.
-- Health endpoint: `/api/health`.
-- Textbook listing endpoint: `/api/books` (lists PDF files found under `TEXTBOOKS_DIR`).
-- PWA manifest and service worker for caching the app shell after its first successful online load.
-- Static assets are served locally by the application; no CDN is required.
+- Sorani Kurdish, Arabic and English interface.
+- Gemini AI tutor; textbook-grounded answers with source filename/page when matching text exists.
+- Grade 12 PDF library and book delivery in Telegram.
+- Per-student study selection: subject → chapter → lesson/topic → question.
+- AI quiz and Telegram Quiz Poll wizard: subject → chapter → lesson/topic → question count → difficulty.
+- Group trigger: `Mirai` / `میرای`; ordinary group chat is ignored.
+- Student progress, completed lessons, quiz activity and language preference.
+- Owner-only `/admin` overview.
 
-### Existing Telegram bot
-- aiogram 3 bot with Sorani welcome menu and question flow.
-- Gemini-powered tutor.
-- Basic PDF text extraction and keyword-based retrieval.
-- SQLite student registration and activity logging.
-
-## Repository layout
+## Textbook folders — upload your PDFs here
 
 ```
-app/
-  ai.py
-  config.py
-  database.py
-  main.py
-  textbooks.py
-  web.py
-web/
-  index.html
-  manifest.webmanifest
-  sw.js
-  assets/
-    app.js
-    styles.css
-textbooks/
-  grade-12/
-    physics/
-    biology/
-    chemistry/
-    mathematics/
-requirements.txt
-Procfile
-.env.example
+textbooks/grade-12/
+  physics/
+  chemistry/
+  biology/
+  mathematics/
+  english/
+  arabic/
+  kurdish/
+  islamic-education/
 ```
 
-## Deploy the web app to Railway
+Use the lowercase folder names exactly as shown. Keep the original PDF filename descriptive. GitHub's normal browser uploader has a 25 MB per-file limit; compress/split files larger than that or use Git LFS / external object storage. Do not upload a ZIP if the bot needs to search the individual PDFs. Scanned/image-only PDFs need OCR before their text can be searched.
 
-1. Create a Railway project and deploy this GitHub repository.
-2. The included Procfile starts the web service using Uvicorn.
-3. Add these Railway variables:
-   - `GEMINI_API_KEY` (needed later for AI features; keep it private)
-   - `GEMINI_MODEL` (optional; defaults to `gemini-2.5-flash`)
-   - `TEXTBOOKS_DIR` (optional; defaults to `textbooks`)
-4. Railway provides `PORT` automatically.
-5. After deployment, open the generated public domain. Check `/api/health` to confirm the service is responding.
+## Railway deployment
 
-## Keep the Telegram bot running separately
+Deploy as a **worker**. Use one replica only.
 
-The Procfile now starts the web app. If you also want the Telegram bot online, create a second Railway service from the same repository and set its custom start command to:
+Start command: `python -m app.main`
+
+Set these private Railway Variables:
+- `TELEGRAM_BOT_TOKEN` — required.
+- `GEMINI_API_KEY` — required for AI and quiz generation.
+- `GEMINI_MODEL` — optional; default `gemini-2.5-flash`.
+- `BOT_OWNER_ID` — optional numeric Telegram user ID for `/admin`.
+- `DATABASE_PATH` — optional; default `data/study_with_future.db`.
+- `TEXTBOOKS_DIR` — optional; default `textbooks`.
+
+If Railway has an old custom command, replace it with `python -m app.main`. Remove the old HTTP health check `/api/health`; this is not a website and does not run an HTTP server. Use a Railway Volume mounted at `/data` and set `DATABASE_PATH=/data/study_with_future.db` if progress must persist after redeploys. GitHub-committed PDFs are included with deployments; files uploaded only to an ephemeral running container are not persistent.
+
+### Telegram group setup
+
+To receive ordinary group text such as `Mirai`, open BotFather → bot settings → Group Privacy and disable privacy for this bot. Otherwise, Telegram may only deliver commands, mentions, and replies to it. Add the bot to the group and allow it to send messages and polls. The bot only responds in groups when explicitly triggered.
+
+## Local setup
 
 ```bash
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
 python -m app.main
 ```
 
-Set `TELEGRAM_BOT_TOKEN` and `GEMINI_API_KEY` as private variables on that bot service.
+Never commit real API keys, bot tokens, student private data, or production database files.
 
-## Run locally
+## Limitations to know
 
-1. Install Python 3.11 or newer.
-2. Create a virtual environment and install dependencies: `pip install -r requirements.txt`.
-3. Copy `.env.example` to `.env` and fill in the secrets you need.
-4. Run the web app: `uvicorn app.web:app --reload`.
-5. Open `http://127.0.0.1:8000`.
-
-To run the Telegram bot locally instead, use `python -m app.main`.
-
-## Important current limitations
-
-This is the first web foundation, not the completed student platform. Login/registration, PostgreSQL-backed student accounts, role-based admin tools, AI chat API, exam engine, progress analytics, and managed cloud file storage are not implemented yet. The existing student/activity storage is SQLite; do not treat it as a production multi-user cloud database without adding persistent storage and migrating to PostgreSQL.
-
-The service worker caches the app shell after the first online visit. The live API and AI tutor still require an internet connection and a running server.
-
-Never commit real API keys, bot tokens, or student private data.
-
-
-## Version 0.3 notes
-
-- Library: PDFs are discovered under `TEXTBOOKS_DIR/<grade>/<subject>/*.pdf`. The repo ships no PDFs, so the library is empty until you add some (commit them, or upload from the site with `ADMIN_TOKEN` set). Railway's filesystem is ephemeral: uploaded books and the SQLite database are lost on redeploy unless a volume is mounted and `TEXTBOOKS_DIR`/`DATABASE_PATH` point into it.
-- Tutor: Gemini via `GEMINI_API_KEY`, Sorani/Arabic/English, textbook context, response cache, clear error messages.
-- Progress: lessons, quiz results and activity stored in SQLite (web progress is per browser; Telegram progress per Telegram user).
-- Tests: `pip install -r requirements-dev.txt && pytest`.
+- Polls are Telegram quiz polls with four choices and one correct answer.
+- Chapter and lesson names are entered by the student; PDF contents are searched for relevant passages.
+- The current per-user wizard state is in process memory. Run a single replica; state resets on restart. SQLite persistence requires a Railway Volume.
+- For large-scale multi-replica deployment, move conversation state and progress to Redis/PostgreSQL.
