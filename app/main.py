@@ -49,7 +49,8 @@ SUBJECT_ALIASES = {
 def main_keyboard():
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="📚 کتێبەکان"), KeyboardButton(text="🤖 مامۆستای AI")],
+            [KeyboardButton(text="📚 کتێبەکان"), KeyboardButton(text="📖 هەڵبژاردنی بابەت")],
+            [KeyboardButton(text="🤖 مامۆستای AI")],
             [KeyboardButton(text="📊 دروستکردنی Poll"), KeyboardButton(text="📝 تاقیکردنەوە")],
             [KeyboardButton(text="📈 پێشکەوتنم"), KeyboardButton(text="🌐 زمان")],
             [KeyboardButton(text="ℹ️ یارمەتی")],
@@ -175,6 +176,28 @@ async def answer_question(message: Message, question: str):
     except Exception:
         logger.exception("Tutor request failed")
         await status.edit_text("ببورە، کێشەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.")
+
+
+
+@dp.message(Command("study"))
+@dp.message(F.text == "📖 هەڵبژاردنی بابەت")
+async def study_start(message: Message):
+    if not message.from_user:
+        return
+    STATE[message.from_user.id] = {"flow": "study_subject"}
+    await message.answer("📖 وانەی خوێندنت هەڵبژێرە:", reply_markup=subject_keyboard("studysub"))
+
+
+@dp.callback_query(F.data.startswith("studysub:"))
+async def study_subject(call: CallbackQuery):
+    subject = (call.data or "").split(":", 1)[1]
+    if subject not in SUBJECTS:
+        await call.answer("بابەتەکە نادروستە.", show_alert=True)
+        return
+    STATE[call.from_user.id] = {"flow": "study_chapter", "subject": subject}
+    await call.answer()
+    if call.message:
+        await call.message.answer(f"✅ بابەت: {SUBJECTS[subject]}\\nژمارە یان ناوی بەش بنووسە (بۆ نموونە: Chapter 1).")
 
 
 @dp.message(Command("books"))
